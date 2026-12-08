@@ -1,0 +1,17 @@
+[project]
+name = "rss-gemini-server"
+version = "0.1.0"
+description = "Simple tcp server in python that servers rss feed in gemini protocol"
+readme = "README.md"
+requires-python = ">=3.7"
+dependencies = [
+    "aiofiles>=23.2.1",
+    "feedparser>=6.0.12",
+    "markdownify>=1.2.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=7.4.4",
+    "ruff>=0.17.6",
+]

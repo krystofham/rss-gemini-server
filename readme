@@ -1,0 +1,11 @@
+So.
+# Start
+You run it as `uv run main.py`
+# Before starting
+You need to paste all the rss feeds you want in url.txt
+If you want to comment the urls, comments are made with `//`
+You also need to generate keys on your device. This is done via
+```openssl req -x509 -newkey rsa:2048 -keyout key.pem -out cert.pem -days 365 -nodes -subj "/CN=localhost" -addext "subjectAltName=IP:127.0.0.1,DNS:localhost"```
+# ETC
+This is project of one poor developer, who does not anything about network programming, except this project. If you find something to upgrade, improve or anything, do it, or contact me and I will try. Using AI is prohibited. This project is under MIT License, if you want to upgrade it and use AI, clone this repo and do it by yourself.
+Kryštof Ham, 2026

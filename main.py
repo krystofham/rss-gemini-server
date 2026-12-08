@@ -1,8 +1,18 @@
-import socket
-import threading
-import fetcher
-import parser
 import asyncio
+import parser
+import socket
+import ssl
+import threading
+from time import sleep
+
+import fetcher
+
+context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+context.minimum_version = ssl.TLSVersion.TLSv1_2
+context.load_cert_chain(
+    certfile="cert.pem",
+    keyfile="key.pem"
+)
 
 s = socket.socket()
 port = 1965
@@ -12,23 +22,38 @@ print("Listening")
 clanky = asyncio.run(fetcher.load_all())
 
 
-def handle_client(c, addr):
+async def handle_client(c, addr):
     print("Got connection from", addr)
-
-    data = c.recv(1024)
+    tls_client = context.wrap_socket(
+        c,
+        server_side=True
+    )
+    clanky_str: str = "".join(parser.parse(clanky))
+    data = tls_client.recv(1024)
     try:
-        asyncio.run(fetcher.load_all(url=data.decode()))
+        await fetcher.load_all(url=data.decode())
     except OSError:
-        asyncio.run(fetcher.load_all())
-    c.send(clanky)
-    c.close()
-
+        await fetcher.load_all()
+    header:str = "20 text/gemini\r\n"
+    sending:str = header + clanky_str
+    tls_client.send(sending.encode("utf-8"))
+    tls_client.close()
+def NOTASYNC_handle_client(c, addr):
+    asyncio.run(handle_client(c, addr))
+async def handle_new_clanky():
+    global clanky
+    clanky = await fetcher.load_all()
+    # sleep(30 * 60) # 30 minutes
+def NOT_ASYNC_handle_new_clanky():
+    asyncio.run(handle_new_clanky())
 
 while True:
     c, addr = s.accept()
-    print(type(clanky), repr(clanky)[:500])
     print("Got connection from", addr)
-    thread = threading.Thread(target=handle_client, args=(c, addr))
+    thread = threading.Thread(target=NOTASYNC_handle_client, args=(c, addr))
     thread.start()
-    # Dallsi proces co sbira data a aktualizuje je.
-    clanky = asyncio.run(fetcher.load_all())
+    # Dalsi proces co sbira data a aktualizuje je.
+    # asyncio.run(handle_new_clanky()) # Neprijma dalsi
+    # clanky = asyncio.run(fetcher.load_all())
+    sync = threading.Thread(target=NOT_ASYNC_handle_new_clanky)
+    sync.run()

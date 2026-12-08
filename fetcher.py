@@ -1,13 +1,12 @@
-from abc import abstractproperty
 
-import feedparser
-import aiofiles
-import asyncio
 from datetime import datetime, timezone
+
+import aiofiles
+import feedparser
 
 
 async def load_url():
-    async with aiofiles.open("url.json", mode="r") as f:
+    async with aiofiles.open("url.txt", mode="r") as f:
         contents = await f.read()
     return contents.splitlines()
 
@@ -15,8 +14,12 @@ async def load_url():
 # Pridat custom url
 async def load_all(url="all"):
     urls = await load_url()
+    if url != "all":
+        urls = [url]
     feeds = []
     for a in urls:
+        if (a[0] == '/' and a[1] == '/'):
+            continue
         d = feedparser.parse(a)
         feeds.append(d)
     articles = []

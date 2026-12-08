@@ -1,44 +1,72 @@
+
+import re
+
 from markdownify import markdownify as md
 
 
-async def parse(articles):
-    stri = ""
-    for a in articles:
-        stri += f"## {a.title}\n => {a.link} \n {markdown_to_gemini(html_to_markdown(a.description))}\n"
-    return stri
-
-
-def markdown_to_gemini(md):
-    md = list(md)
-    i = 0
-    while i < len(md):
-        a = md[i]
-        if a == "[":
-            start_index = i
-        if a == "]":
-            stri = " "
-            j = 0
-            while stri == " " and i + j < len(md):
-                stri = md[i + j]
-                j += 1
-                start = i + j
-            odkaz = False
-            if i + 1 < len(md) and md[i + 1] == "(":
-                odkaz = True
-            if odkaz:
-                found = False
-                j = 0
-                while not found and i + j < len(md):
-                    if md[i + j] == ")":
-                        found = True
-                        odkaz = md[start : i + j]
-                        syntax = f"=> {''.join(odkaz)}"
-                        md[start_index : i + j + 1] = list(syntax)
-                        i = start_index + len(syntax)
-                    j += 1
-        i += 1
-    return "".join(md)
-
-
 def html_to_markdown(html):
-    return md(html, heading_style="ATX", strip=["span", "div"]).strip()
+    return md(
+        html or "",
+        heading_style="ATX",
+        strip=["span", "div"]
+    ).strip()
+
+
+def markdown_to_gemini(text):
+    if not text:
+        return ""
+
+    text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
+
+    text = re.sub(
+        r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
+        r"\1 (\2)",
+        text
+    )
+
+    text = re.sub(r"(\*\*|__)(.*?)\1", r"\2", text)
+    text = re.sub(r"(\*|_)(.*?)\1", r"\2", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"^#{1,6}\s*", "", text, flags=re.MULTILINE)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+
+    return text.strip()
+
+
+def parse(articles):
+    output = ["# RSS Feed", ""]
+
+    for article in articles:
+        title = article.get("title", "Untitled")
+        link = article.get("link", "")
+        description = article.get("description", "")
+
+        description = html_to_markdown(description)
+        description = markdown_to_gemini(description)
+
+        output.append(f"## {title}")
+        output.append("")
+
+        if link:
+            output.append(f"=> {link}")
+
+        if description:
+            output.append("")
+            output.append(description)
+
+        points = article.get("points")
+        hn_link = article.get("hn_link")
+
+        if points is not None:
+            output.append("")
+            output.append(f"{points} points on Hacker News")
+
+        if hn_link:
+            output.append("")
+            output.append(f"=> {hn_link}")
+
+        output.append("")
+        output.append("---")
+        output.append("")
+
+    return "\n".join(output).strip() + "\n"
