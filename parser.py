@@ -1,15 +1,11 @@
-
 import re
+from urllib.parse import urlparse
 
 from markdownify import markdownify as md
 
 
 def html_to_markdown(html):
-    return md(
-        html or "",
-        heading_style="ATX",
-        strip=["span", "div"]
-    ).strip()
+    return md(html or "", heading_style="ATX", strip=["span", "div"]).strip()
 
 
 def markdown_to_gemini(text):
@@ -18,11 +14,7 @@ def markdown_to_gemini(text):
 
     text = re.sub(r"!\[([^\]]*)\]\([^)]+\)", r"\1", text)
 
-    text = re.sub(
-        r"\[([^\]]+)\]\((https?://[^)\s]+)\)",
-        r"\1 (\2)",
-        text
-    )
+    text = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"\1 (\2)", text)
 
     text = re.sub(r"(\*\*|__)(.*?)\1", r"\2", text)
     text = re.sub(r"(\*|_)(.*?)\1", r"\2", text)
@@ -70,3 +62,11 @@ def parse(articles):
         output.append("")
 
     return "\n".join(output).strip() + "\n"
+
+
+def url_is_http(url):
+    try:
+        result = urlparse(url)
+        return result.scheme in ("http", "https") and bool(result.netloc)
+    except ValueError:
+        return False
