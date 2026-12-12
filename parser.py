@@ -31,6 +31,7 @@ def parse(articles):
     for article in articles:
         title = article.get("title", "Untitled")
         link = article.get("link", "")
+        date = article.get("published", "")
         description = article.get("description", "")
 
         description = html_to_markdown(description)
@@ -45,6 +46,9 @@ def parse(articles):
         if description:
             output.append("")
             output.append(description)
+        if date:
+            output.append("")
+            output.append(date)
 
         points = article.get("points")
         hn_link = article.get("hn_link")
